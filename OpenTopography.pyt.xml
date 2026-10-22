@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8'?>
+<metadata xml:lang="en">
+  <toolbox name="OpenTopography" alias="otdem" />
+  <dataIdInfo>
+    <idCitation>
+      <resTitle>OpenTopography DEM Downloader</resTitle>
+    </idCitation>
+    <idAbs>Download DEMs, run batches, export Python scripts, preview coverage, and manage your API key in ArcGIS Pro.</idAbs>
+  </dataIdInfo>
+</metadata>

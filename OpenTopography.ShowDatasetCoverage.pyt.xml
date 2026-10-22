@@ -1,0 +1,42 @@
+<?xml version='1.0' encoding='utf-8'?>
+<metadata xml:lang="en">
+  <Esri>
+    <ArcGISFormat>1.0</ArcGISFormat>
+  </Esri>
+  <tool name="ShowDatasetCoverage" displayname="2. Coverage - Show Dataset Coverage" toolboxalias="otdem">
+    <summary>Preview a dataset footprint using temporary storage. No save path or API key is required. Coverage does not guarantee data availability.</summary>
+    <usage>Choose a dataset and click Run. Enable Refresh to fetch a new footprint. To keep the coverage permanently, use Data &gt; Export Features on the layer and save it to your own geodatabase.</usage>
+    <parameters>
+      <param name="dataset" displayname="DEM dataset" direction="Input" datatype="String" type="Required">
+        <dialogReference>Choose the dataset whose footprint you want to preview. This displays coverage only; use Download DEM for elevation data.</dialogReference>
+        <pythonReference>Full dataset name or API code, such as 'COP30' or 'USGS10m'.</pythonReference>
+      </param>
+      <param name="refresh" displayname="Refresh saved footprint" direction="Input" datatype="Boolean" type="Optional">
+        <dialogReference>Unchecked: reuse the temporary footprint for this dataset. Checked: fetch a new copy. No overwrite setting is needed.</dialogReference>
+        <pythonReference>Default False. Pass True to fetch a new temporary footprint.</pythonReference>
+      </param>
+      <param name="out_coverage" displayname="Output coverage" direction="Output" datatype="Feature Class" type="Derived">
+        <dialogReference>Temporary coverage feature class, filled automatically. Export the layer to a permanent geodatabase if you need to keep it.</dialogReference>
+        <pythonReference>Derived temporary feature class, returned as result[0]. Copy it to permanent storage if needed.</pythonReference>
+      </param>
+    </parameters>
+    <scriptExamples>
+      <scriptExample>
+        <title>Preview temporary coverage</title>
+        <para>No API key or output path required. Adjust the toolbox path.</para>
+        <code>import arcpy
+arcpy.ImportToolbox(r"C:\Tools\OpenTopography\OpenTopography.pyt")
+result = arcpy.otdem.ShowDatasetCoverage("USGS10m")
+print(result[0])
+# Fetch a fresh temporary copy:
+arcpy.otdem.ShowDatasetCoverage("USGS10m", True)</code>
+      </scriptExample>
+    </scriptExamples>
+  </tool>
+  <dataIdInfo>
+    <idCitation>
+      <resTitle>2. Coverage - Show Dataset Coverage</resTitle>
+    </idCitation>
+    <idAbs>Preview a dataset footprint using temporary storage. No save path or API key is required. Coverage does not guarantee data availability.</idAbs>
+  </dataIdInfo>
+</metadata>

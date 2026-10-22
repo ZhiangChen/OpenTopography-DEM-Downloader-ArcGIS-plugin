@@ -12,3 +12,6 @@ venv/
 # Operating system files
 .DS_Store
 Thumbs.db
+
+# Generated release artifacts
+dist/

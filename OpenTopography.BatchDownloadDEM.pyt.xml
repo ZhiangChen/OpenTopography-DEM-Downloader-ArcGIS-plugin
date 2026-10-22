@@ -1,0 +1,46 @@
+<?xml version='1.0' encoding='utf-8'?>
+<metadata xml:lang="en">
+  <Esri>
+    <ArcGISFormat>1.0</ArcGISFormat>
+  </Esri>
+  <tool name="BatchDownloadDEM" displayname="4. Batch - Batch Download DEM" toolboxalias="otdem">
+    <summary>Download several DEM datasets for one extent and save a CSV results report.</summary>
+    <usage>Save a key with Manage API Key first. Outputs use unique filenames. Review the report for successes, failures and skipped jobs. Use Environments &gt; Geographic Transformations to override automatic selection.</usage>
+    <parameters>
+      <param name="datasets" displayname="DEM datasets" direction="Input" datatype="String" type="Required">
+        <dialogReference>Select one or more DEM products to download.</dialogReference>
+        <pythonReference>List of full dataset names or API codes.</pythonReference>
+      </param>
+      <param name="extent" displayname="Download extent (with coordinate system)" direction="Input" datatype="Extent" type="Required">
+        <dialogReference>Choose one area for all selected datasets. Its coordinate system must be known.</dialogReference>
+        <pythonReference>An arcpy.Extent with spatial_reference set.</pythonReference>
+      </param>
+      <param name="output_folder" displayname="Output folder" direction="Input" datatype="Folder" type="Required">
+        <dialogReference>Choose an existing folder for downloaded GeoTIFFs.</dialogReference>
+        <pythonReference>Absolute path to an existing disk folder.</pythonReference>
+      </param>
+      <param name="continue_on_error" displayname="Continue after a failed download" direction="Input" datatype="Boolean" type="Optional">
+        <dialogReference>Continue with remaining datasets after a failure. Cancellation always stops the batch.</dialogReference>
+        <pythonReference>True by default. False skips remaining jobs after the first failure.</pythonReference>
+      </param>
+      <param name="report" displayname="Batch report" direction="Output" datatype="File" type="Derived">
+        <dialogReference>CSV report with each dataset, output path, status and message.</dialogReference>
+        <pythonReference>Derived CSV path, returned as result[0].</pythonReference>
+      </param>
+    </parameters>
+    <scriptExamples>
+      <scriptExample>
+        <title>Download multiple datasets</title>
+        <para>Import the toolbox and define an extent first.</para>
+        <code>result = arcpy.otdem.BatchDownloadDEM(["COP30", "COP90"], extent, r"C:\Data", True)
+print(result[0])</code>
+      </scriptExample>
+    </scriptExamples>
+  </tool>
+  <dataIdInfo>
+    <idCitation>
+      <resTitle>4. Batch - Batch Download DEM</resTitle>
+    </idCitation>
+    <idAbs>Download several DEM datasets for one extent and save a CSV results report.</idAbs>
+  </dataIdInfo>
+</metadata>

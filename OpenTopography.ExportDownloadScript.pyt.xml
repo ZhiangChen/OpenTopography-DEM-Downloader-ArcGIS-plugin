@@ -1,0 +1,45 @@
+<?xml version='1.0' encoding='utf-8'?>
+<metadata xml:lang="en">
+  <Esri>
+    <ArcGISFormat>1.0</ArcGISFormat>
+  </Esri>
+  <tool name="ExportDownloadScript" displayname="5. Python - Export Download Script" toolboxalias="otdem">
+    <summary>Click Run to save the Python script only. DEM files are downloaded when you run the saved script later.</summary>
+    <usage>Choose the future DEM download folder and a separate .py file path for the script. Run the saved .py file using licensed ArcGIS Pro Python under the account with the saved key. Keep the plugin installed. The script captures transformation and overwrite settings. Edit JOBS to use different extents or output paths. Existing script files are never replaced.</usage>
+    <parameters>
+      <param name="datasets" displayname="DEM datasets" direction="Input" datatype="String" type="Required">
+        <dialogReference>Select one or more DEM products to download.</dialogReference>
+        <pythonReference>List of full dataset names or API codes.</pythonReference>
+      </param>
+      <param name="extent" displayname="Download extent (with coordinate system)" direction="Input" datatype="Extent" type="Required">
+        <dialogReference>Choose one area for all selected datasets. Its coordinate system must be known.</dialogReference>
+        <pythonReference>An arcpy.Extent with spatial_reference set.</pythonReference>
+      </param>
+      <param name="output_folder" displayname="DEM download folder (used when the script runs)" direction="Input" datatype="Folder" type="Required">
+        <dialogReference>Choose an existing folder where the script will save DEM GeoTIFFs when run later. Exporting the script does not download DEMs.</dialogReference>
+        <pythonReference>Absolute destination folder recorded in the generated download jobs.</pythonReference>
+      </param>
+      <param name="continue_on_error" displayname="Continue after a failed download" direction="Input" datatype="Boolean" type="Optional">
+        <dialogReference>Continue with remaining datasets after a failure. Cancellation always stops the batch.</dialogReference>
+        <pythonReference>True by default. False skips remaining jobs after the first failure.</pythonReference>
+      </param>
+      <param name="out_script" displayname="Save Python script as (.py)" direction="Output" datatype="File" type="Required">
+        <dialogReference>Choose the full path and filename for the Python script saved now, for example C:\Data\download_dem.py. This can be separate from the DEM download folder.</dialogReference>
+        <pythonReference>Absolute .py path. Existing files are preserved.</pythonReference>
+      </param>
+    </parameters>
+    <scriptExamples>
+      <scriptExample>
+        <title>Export a download script</title>
+        <para>Import the toolbox and define an extent first.</para>
+        <code>arcpy.otdem.ExportDownloadScript(["COP30"], extent, r"C:\Data", True, r"C:\Data\download.py")</code>
+      </scriptExample>
+    </scriptExamples>
+  </tool>
+  <dataIdInfo>
+    <idCitation>
+      <resTitle>5. Python - Export Download Script</resTitle>
+    </idCitation>
+    <idAbs>Click Run to save the Python script only. DEM files are downloaded when you run the saved script later.</idAbs>
+  </dataIdInfo>
+</metadata>

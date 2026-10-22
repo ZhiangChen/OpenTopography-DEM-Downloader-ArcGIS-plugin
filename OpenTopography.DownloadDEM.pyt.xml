@@ -1,0 +1,42 @@
+<?xml version='1.0' encoding='utf-8'?>
+<metadata xml:lang="en">
+  <Esri>
+    <ArcGISFormat>1.0</ArcGISFormat>
+  </Esri>
+  <tool name="DownloadDEM" displayname="3. Download - Download DEM" toolboxalias="otdem">
+    <summary>Download an OpenTopography DEM as a GeoTIFF. Save your key with Manage API Key before running.</summary>
+    <usage>Choose a dataset, define an extent with a known coordinate system, and save to a disk folder. For failed downloads, check your key and dataset access or try a smaller area. Transformations are automatic; override using Environments &gt; Geographic Transformations &gt; Select Transformation. WGS84 extents need none.</usage>
+    <parameters>
+      <param name="dataset" displayname="DEM dataset" direction="Input" datatype="String" type="Required">
+        <dialogReference>Choose the DEM product. Default: Copernicus Global DSM 30m. USGS products require appropriate API-key access.</dialogReference>
+        <pythonReference>Full dataset name or API code, such as 'COP30' or 'USGS10m'.</pythonReference>
+      </param>
+      <param name="extent" displayname="Download extent (with coordinate system)" direction="Input" datatype="Extent" type="Required">
+        <dialogReference>Select an area from the map, a layer, a drawn rectangle, or entered coordinates. A known coordinate system is required. Split areas crossing the antimeridian.</dialogReference>
+        <pythonReference>Pass an arcpy.Extent with spatial_reference set.</pythonReference>
+      </param>
+      <param name="out_raster" displayname="Output GeoTIFF" direction="Output" datatype="Raster Dataset" type="Required">
+        <dialogReference>Choose a .tif or .tiff path in an existing disk folder, or select memory for a temporary GeoTIFF on disk. Geodatabase outputs are unsupported. Export temporary rasters to keep them.</dialogReference>
+        <pythonReference>Full GeoTIFF path, or memory/in_memory for temporary disk storage. Returns the actual file path as result[0]. Replacement follows arcpy.env.overwriteOutput.</pythonReference>
+      </param>
+    </parameters>
+    <scriptExamples>
+      <scriptExample>
+        <title>Download a small DEM</title>
+        <para>Run after saving a key with Manage API Key. Create C:\Data first; adjust the toolbox path.</para>
+        <code>import arcpy
+arcpy.ImportToolbox(r"C:\Tools\OpenTopography\OpenTopography.pyt")
+extent = arcpy.Extent(-111.96, 33.42, -111.95, 33.43,
+                      spatial_reference=arcpy.SpatialReference(4326))
+result = arcpy.otdem.DownloadDEM("COP30", extent, r"C:\Data\dem.tif")
+print(result[0])</code>
+      </scriptExample>
+    </scriptExamples>
+  </tool>
+  <dataIdInfo>
+    <idCitation>
+      <resTitle>3. Download - Download DEM</resTitle>
+    </idCitation>
+    <idAbs>Download an OpenTopography DEM as a GeoTIFF. Save your key with Manage API Key before running.</idAbs>
+  </dataIdInfo>
+</metadata>
