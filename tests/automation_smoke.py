@@ -25,6 +25,10 @@ def main():
     with tempfile.TemporaryDirectory(prefix="otdem-automation-", ignore_cleanup_errors=True) as temporary:
         folder = Path(temporary) / "O'Brien DEM exports"
         folder.mkdir()
+        assert automation.folder_error(str(folder)) is None
+        assert automation.folder_error('"' + str(folder) + '"') is None
+        assert "does not exist" in automation.folder_error(folder / "missing")
+        assert "filename" in automation.script_error(folder)
         fixture = folder / "fixture.tif"
         raster = arcpy.NumPyArrayToRaster(np.ones((4, 4), dtype="float32"))
         raster.save(str(fixture))
@@ -58,6 +62,16 @@ def main():
         else:
             raise AssertionError("Existing script was replaced")
         assert script.read_text(encoding="utf-8") == source
+        # Existing files accepted by Pro's overwrite setting must also be
+        # accepted by the exporter, including quoted Windows copy-as-path input.
+        with arcpy.EnvManager(geographicTransformations=chosen, overwriteOutput=True), \
+                patch("otdem.credentials.read_key", side_effect=AssertionError("Export read a key")):
+            replaced = arcpy.otdem.ExportDownloadScript(
+                ["COP30", "COP90"], extent, '"' + str(folder) + '"', True, '"' + str(script) + '"')
+            assert Path(replaced[0]) == script
+        assert automation.script_error(script, overwrite=True) is None
+        assert "Overwrite Outputs" in automation.script_error(script, overwrite=False)
+        source = script.read_text(encoding="utf-8")
         # New licensed Python process: no pre-imported toolbox or inherited env.
         harness = f'''
 import runpy
@@ -72,6 +86,21 @@ with patch("otdem.credentials.read_key", return_value="test-secret"), patch("otd
 '''
         result = subprocess.run([sys.executable, "-c", harness], cwd=ROOT, capture_output=True, text=True)
         assert result.returncode == 0, result.stdout + result.stderr
+
+        # Pasting generated source into a notebook has __name__ but no __file__.
+        for failure in (False, True):
+            reports_before = set(folder.glob("batch_report_*.csv"))
+            namespace = {"__name__": "__main__"}
+            effect = client.DownloadError("Service unavailable; retry later.") if failure else fetch
+            with patch("otdem.credentials.read_key", return_value="test-secret"), \
+                    patch("otdem.client.fetch", side_effect=effect), \
+                    patch("sys.exit", side_effect=AssertionError("Notebook called sys.exit")):
+                exec(compile(source, "<notebook-cell>", "exec"), namespace)
+            assert namespace["status"] == int(failure)
+            assert "__file__" not in namespace
+            reports = set(folder.glob("batch_report_*.csv")) - reports_before
+            assert len(reports) == 1
+            assert all(r["status"] == ("failed" if failure else "success") for r in rows(reports.pop()))
 
         failed_folder = folder / "failed-tool"
         failed_folder.mkdir()

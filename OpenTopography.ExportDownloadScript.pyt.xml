@@ -5,7 +5,7 @@
   </Esri>
   <tool name="ExportDownloadScript" displayname="5. Python - Export Download Script" toolboxalias="otdem">
     <summary>Click Run to save the Python script only. DEM files are downloaded when you run the saved script later.</summary>
-    <usage>Choose the future DEM download folder and a separate .py file path for the script. Run the saved .py file using licensed ArcGIS Pro Python under the account with the saved key. Keep the plugin installed. The script captures transformation and overwrite settings. Edit JOBS to use different extents or output paths. Existing script files are never replaced.</usage>
+    <usage>Choose the future DEM download folder and a separate .py file path for the script. Run the saved .py file using licensed ArcGIS Pro Python under the account with the saved key. Keep the plugin installed. The script captures transformation and overwrite settings. Edit JOBS to use different extents or output paths. Enable Overwrite Outputs to replace an existing script.</usage>
     <parameters>
       <param name="datasets" displayname="DEM datasets" direction="Input" datatype="String" type="Required">
         <dialogReference>Select one or more DEM products to download.</dialogReference>
@@ -25,7 +25,7 @@
       </param>
       <param name="out_script" displayname="Save Python script as (.py)" direction="Output" datatype="File" type="Required">
         <dialogReference>Choose the full path and filename for the Python script saved now, for example C:\Data\download_dem.py. This can be separate from the DEM download folder.</dialogReference>
-        <pythonReference>Absolute .py path. Existing files are preserved.</pythonReference>
+        <pythonReference>Absolute .py path. Replacement follows arcpy.env.overwriteOutput.</pythonReference>
       </param>
     </parameters>
     <scriptExamples>

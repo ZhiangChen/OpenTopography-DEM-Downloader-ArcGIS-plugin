@@ -103,6 +103,58 @@ def main():
         else:
             raise AssertionError("Invalid extent was accepted")
     with tempfile.TemporaryDirectory(prefix="otdem-smoke-", ignore_cleanup_errors=True) as folder, patch("tempfile.tempdir", folder):
+        # A folder can be deleted/recreated without changing the parameter text.
+        # Pro may recreate the validator while retaining its parameter messages.
+        restored_folder = Path(folder) / "restored"
+        restored_folder.mkdir()
+        export_params = toolbox.ExportDownloadScript().getParameterInfo()
+        export_params[2].value = str(restored_folder)
+        export_params[4].value = str(restored_folder / "download.py")
+        toolbox.ExportDownloadScript().updateMessages(export_params)
+        assert not export_params[2].hasError()
+        restored_folder.rmdir()
+        toolbox.ExportDownloadScript().updateMessages(export_params)
+        assert export_params[2].hasWarning() and export_params[4].hasWarning()
+        assert not export_params[2].hasError() and not export_params[4].hasError()
+        export_params[1].value = extent
+        try:
+            toolbox.ExportDownloadScript().execute(export_params, None)
+        except arcpy.ExecuteError:
+            pass
+        else:
+            raise AssertionError("Advisory path warning allowed an invalid export")
+        restored_folder.mkdir()
+        # Simulate Pro clicking Run without invoking either validator again.
+        toolbox.ExportDownloadScript().execute(export_params, None)
+        assert (restored_folder / "download.py").is_file()
+        (restored_folder / "download.py").unlink()
+        toolbox.ExportDownloadScript().updateParameters(export_params)
+        assert not export_params[2].hasError() and not export_params[4].hasError()
+        assert export_params[2].valueAsText == str(restored_folder)
+        assert export_params[4].valueAsText == str(restored_folder / "download.py")
+        toolbox.ExportDownloadScript().updateMessages(export_params)
+        assert not export_params[2].hasError() and not export_params[4].hasError()
+        script_file = restored_folder / "download.py"
+        script_file.write_text("# existing script", encoding="utf-8")
+        with arcpy.EnvManager(overwriteOutput=False):
+            toolbox.ExportDownloadScript().updateMessages(export_params)
+            assert export_params[4].hasWarning() and not export_params[4].hasError()
+            script_file.unlink()
+            toolbox.ExportDownloadScript().updateParameters(export_params)
+            assert not export_params[4].hasError()
+            toolbox.ExportDownloadScript().updateMessages(export_params)
+            assert not export_params[4].hasError()
+        # Retry the actual GP tool in the same process after a failed run.
+        restored_folder.rmdir()
+        try:
+            arcpy.otdem.ExportDownloadScript(["COP30"], extent, str(restored_folder), True, str(script_file))
+        except arcpy.ExecuteError:
+            pass
+        else:
+            raise AssertionError("Missing folder was accepted")
+        restored_folder.mkdir()
+        exported = arcpy.otdem.ExportDownloadScript(["COP30"], extent, str(restored_folder), True, str(script_file))
+        assert Path(exported[0]).is_file()
         import numpy as np
         fixture = str(Path(folder) / "fixture.tif")
         raster = arcpy.NumPyArrayToRaster(np.ones((4, 4), dtype="float32"))

@@ -191,12 +191,18 @@ the batch before any downloads. The report is flushed after each job.
 toolbox location, extent CRS, Geographic Transformations and Overwrite Outputs
 environment settings. Run it with licensed ArcGIS Pro Python under the Windows
 account where you saved the key. Keep the plugin installed; update `TOOLBOX` in
-the script if you move it. Existing script files are never overwritten.
+the script if you move it. Existing scripts are replaced only when ArcGIS Pro's
+**Overwrite Outputs** setting is enabled. Otherwise choose a new filename.
 
 - **DEM download folder (used when the script runs):** where the script will save
   DEM GeoTIFFs later.
 - **Save Python script as (.py):** full path and filename for the script saved now.
   Clicking Run in the export tool creates only this script.
+
+Folder and script path problems appear as warnings in the parameter panel and
+are checked again on every run. If you recreate a missing folder or remove a
+conflicting file, click Run again. Invalid paths still stop execution before
+any downloads or script writes.
 
 The script's `JOBS` list can be edited for different datasets, extents and output
 paths per job. Bounds are `[xmin, ymin, xmax, ymax]` in each job's `crs_wkt`.
@@ -223,6 +229,14 @@ example: call `main()` as shown. Using the `ot_download` name avoids the script'
 command-line `sys.exit` call inside ArcGIS Pro. Status `0` means all jobs succeeded;
 `1` means at least one failed. Setup errors can raise an exception before a report
 is created. You can also run these lines in an ArcGIS Pro notebook.
+
+Alternatively, paste the contents of a newly exported script into a notebook
+cell and run it directly. The generated code handles notebook cells without
+`__file__` and prints the status instead of calling `sys.exit`. Notebook reports
+go to `NOTEBOOK_REPORT_FOLDER`, initially the folder where you exported the
+script. Edit that setting if needed. Older exports that raise
+`NameError: name '__file__' is not defined` should be re-exported with a new
+filename, or loaded from their saved file using the `runpy` example above.
 
 The script saves files to disk; it does not automatically add the DEMs to the map.
 Use **Add Data**, selecting the successful output paths listed in the CSV report.
@@ -256,7 +270,7 @@ the dedicated tools and exported scripts are tested with offline raster fixtures
 | Product license has not been initialized | Open and sign in to licensed ArcGIS Pro, then retry with its Python environment. |
 | Missing API key or “Fix the missing or invalid parameters” | Inspect the red error icon beside the parameter. For a key error, open Manage API Key, click Run, save the key, then reopen Download DEM. |
 | Access denied | Check your key and authorization for the selected dataset. Saving a key does not verify access. |
-| Output already exists | Choose a new file or intentionally enable Overwrite Outputs. Exported scripts use their `OVERWRITE` setting. Existing exported `.py` files are always protected. |
+| Output already exists | Choose a new file or intentionally enable Overwrite Outputs. This also controls replacement of exported `.py` files. Generated scripts use their captured `OVERWRITE` setting for DEM files. |
 | Temporary output already exists after an update | Reopen the tool. Current code chooses a new name for completed plugin-generated temporary GeoTIFFs. |
 | DEM edges do not exactly match the drawn rectangle | The service's raster grid may not align with arbitrary rectangle coordinates. The plugin preserves the returned GeoTIFF; it does not resample it to fit the rectangle. Check actual raster bounds and pixel size before treating this as a terrain shift. |
 | Timeout or incomplete batch | Try a smaller extent. Review the batch CSV; successful downloads remain available after later failures. There is no automatic retry. |

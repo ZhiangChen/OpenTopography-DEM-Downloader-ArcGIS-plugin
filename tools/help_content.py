@@ -127,7 +127,7 @@ TOOLS['ExportDownloadScript'] = {
     'usage': 'Choose the future DEM download folder and a separate .py file path for the script. '
              'Run the saved .py file using licensed ArcGIS Pro Python under the account with the saved key. '
              'Keep the plugin installed. The script captures transformation and overwrite settings. '
-             'Edit JOBS to use different extents or output paths. Existing script files are never replaced.',
+             'Edit JOBS to use different extents or output paths. Enable Overwrite Outputs to replace an existing script.',
     'parameters': _automation_parameters[:2] + [
         ('output_folder', 'DEM download folder (used when the script runs)',
          'Choose an existing folder where the script will save DEM GeoTIFFs when run later. Exporting the script does not download DEMs.',
@@ -135,7 +135,7 @@ TOOLS['ExportDownloadScript'] = {
         _automation_parameters[3],
         ('out_script', 'Save Python script as (.py)',
          'Choose the full path and filename for the Python script saved now, for example C:\\Data\\download_dem.py. This can be separate from the DEM download folder.',
-         'Absolute .py path. Existing files are preserved.', 'Output', 'File', 'Required')],
+         'Absolute .py path. Replacement follows arcpy.env.overwriteOutput.', 'Output', 'File', 'Required')],
     'example': ('Export a download script', 'Import the toolbox and define an extent first.',
                 'arcpy.otdem.ExportDownloadScript(["COP30"], extent, r"C:\\Data", True, r"C:\\Data\\download.py")')}
 

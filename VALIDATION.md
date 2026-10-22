@@ -10,7 +10,9 @@ Target: ArcGIS Pro 3.7.0.1901 on Windows; bundled Python 3.13.
 - Exported Python executed in a fresh licensed Python process with mocked credentials
   and network, including paths containing spaces and apostrophes, toolbox loading,
   and restoration of the chosen geographic transformation. Export itself needs no
-  saved key or network. Existing Python scripts are protected from replacement.
+  saved key or network. Existing Python scripts are protected when overwrite is
+  disabled; replacement follows ArcGIS Overwrite Outputs. Quoted folder and file
+  paths are normalized before ArcGIS validation.
 - Geographic Transformations environment tested with direct, reverse, and compound
   names, irrelevant entries, automatic fallback and WGS84 extents.
 
@@ -44,6 +46,23 @@ Authenticated DEM service requests were not run in these tests. The real API key
 and QGIS credential store were not accessed.
 
 ## Remaining interactive and authorized live acceptance checks
+
+The folder delete/recreate failure was reproduced in the live Pro export panel
+on 2026-10-22. Clicking Run again retained the old error; changing another
+parameter triggered validation and allowed the export to complete. Path checks
+now produce advisory panel warnings and are enforced again during execution.
+The licensed smoke test verifies failure for a missing folder and successful
+retry after recreation without calling either validation hook again. The patched
+tool also passed the live UI retest: remove the selected empty folder, Run
+(expected failure), recreate the folder, and Run again without changing any
+parameters or reopening the tool. Pro reported completion and created the script.
+
+The exact File Explorer workflow also passed on 2026-10-22: select `testy` in
+the export panel, delete the empty folder in File Explorer, click Run (missing
+folder failure), recreate `testy` in File Explorer, reselect it through the
+ArcGIS folder browser, and click Run. The user completed the browser selection
+because automation could not activate that modal. Pro reported completion and
+regenerated `ui_recovery_fixed.py` at 10:52:45 without reopening the tool.
 
 - Credential window layout and first-use workflow in the desktop session.
 - Current display, layer, drawn and manual extents through the geoprocessing UI;

@@ -31,6 +31,9 @@ if getattr(arcgis, "_SOURCE_DIGEST", None) != sha256(Path(arcgis.__file__).read_
 # Refresh this data-only module so a toolbox update cannot leave the old
 # code-only resolver paired with the new full-name parameter list.
 importlib.reload(catalog)
+# The exporter has no session state; refresh it so notebook fixes take effect
+# when Pro reloads the toolbox in an existing session.
+importlib.reload(automation)
 DATASETS = catalog.DATASETS
 get_dataset = catalog.get_dataset
 
@@ -247,6 +250,21 @@ def automation_parameters():
 
 
 def normalize_automation_parameters(self, parameters):
+    for index in (2, 4):
+        parameter = parameters[index]
+        if parameter.parameterType != "Derived" and parameter.valueAsText:
+            cleaned = automation.clean_path(parameter.valueAsText)
+            error = (automation.folder_error(cleaned) if index == 2 else
+                     automation.script_error(cleaned, arcpy.env.overwriteOutput))
+            if parameter.hasError() and error is None:
+                # Rebuild the data-element value before internal validation.
+                # Clearing only its message in updateMessages leaves Pro's
+                # previously invalid folder/file value in place.
+                parameter.value = None
+                parameter.value = cleaned
+                parameter.clearMessage()
+            elif cleaned != parameter.valueAsText:
+                parameter.value = cleaned
     if parameters[0].values:
         try:
             labels = [get_dataset(str(value)).label for value in parameters[0].values]
@@ -256,8 +274,32 @@ def normalize_automation_parameters(self, parameters):
             parameters[0].values = labels
 
 
+def validate_automation_paths(self, parameters):
+    for index, check in ((2, automation.folder_error),
+                         (4, lambda value: automation.script_error(value, arcpy.env.overwriteOutput))):
+        parameter = parameters[index]
+        if parameter.parameterType == "Derived":
+            continue
+        if parameter.valueAsText:
+            # Pro can retain parameter messages while recreating the tool object.
+            # Recompute path validity every time; never depend on instance history
+            # or hasBeenValidated when the filesystem may have changed externally.
+            parameter.clearMessage()
+            error = check(parameter.valueAsText)
+            if error:
+                # Pro may skip validation when Run is clicked again with the
+                # same values, even after the filesystem changes. A blocking
+                # error would prevent execute from checking the repaired path.
+                # make_jobs/export_script enforce these checks on every run.
+                parameter.setWarningMessage(error + " The path will be checked again when you click Run.")
+
+
 class BatchDownloadDEM:
-    updateParameters = normalize_automation_parameters
+    def updateParameters(self, parameters):
+        normalize_automation_parameters(self, parameters)
+
+    def updateMessages(self, parameters):
+        validate_automation_paths(self, parameters)
 
     def __init__(self):
         self.label = "4. Batch - Batch Download DEM"
@@ -285,7 +327,11 @@ class BatchDownloadDEM:
 
 
 class ExportDownloadScript:
-    updateParameters = normalize_automation_parameters
+    def updateParameters(self, parameters):
+        normalize_automation_parameters(self, parameters)
+
+    def updateMessages(self, parameters):
+        validate_automation_paths(self, parameters)
 
     def __init__(self):
         self.label = "5. Python - Export Download Script"
