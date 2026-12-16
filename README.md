@@ -311,3 +311,9 @@ After updating an installed toolbox, close its open tool pane and reopen it.
 If Pro still shows an old error or interface, restart Pro once to clear its
 cached toolbox code. The toolbox refreshes the dataset catalog when loaded so
 full dataset names are resolved correctly after updates.
+
+## Acknowledgment
+
+This project was funded by [OpenTopography](https://opentopography.org/).
+OpenTopography receives [core support](https://opentopography.org/media) from the
+National Science Foundation under award numbers 2410799, 2410800, and 2410801.
