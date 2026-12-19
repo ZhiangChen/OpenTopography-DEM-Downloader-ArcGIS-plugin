@@ -41,14 +41,29 @@ def main():
     assert arcgis._temporary_coverage_paths is cached_paths
     assert toolbox.get_dataset("USGS 3DEP 1/3 arc-second DEM (~10 m)").code == "USGS10m"
     assert "memory" in toolbox.output_path_error(r"memory\DownloadDEM\test.tif")
-    params = toolbox.DownloadDEM().getParameterInfo()
-    assert [p.name for p in params] == ["dataset", "extent", "out_raster"]
-    toolbox.DownloadDEM().updateParameters(params)
-    assert toolbox.output_path_error(params[2].valueAsText) is None
     download_tool = toolbox.DownloadDEM()
+    params = download_tool.getParameterInfo()
+    assert [p.name for p in params] == ["dataset", "extent", "out_raster", "out_coordinate_system"]
+    assert not params[3].valueAsText
+    download_tool.updateParameters(params)
+    assert params[2].parameterType == "Optional"
+    assert not params[2].valueAsText
+    for dataset in toolbox.DATASETS:
+        params[0].value = dataset.label
+        download_tool.updateParameters(params)
+        assert not params[2].valueAsText
+    custom = Path(tempfile.gettempdir(), "custom.tif")
+    params[2].value = str(custom)
+    params[0].value = toolbox.get_dataset("COP30").label
+    download_tool.updateParameters(params)
+    assert Path(params[2].valueAsText) == custom
+    params[2].value = None
+    download_tool.updateParameters(params)
+    assert not params[2].valueAsText
     missing_key = arcgis.credentials.CredentialError("No OpenTopography API key is saved.")
     with patch("otdem.credentials.read_key", side_effect=missing_key), patch("otdem.client.fetch") as network:
         download_tool.updateMessages(params)
+        assert params[2].hasError() and "735" in params[2].message, params[2].message
         assert params[0].hasError()
         assert "Manage API Key" in params[0].message
         assert "Save / replace key" in params[0].message
@@ -157,9 +172,12 @@ def main():
         assert Path(exported[0]).is_file()
         import numpy as np
         fixture = str(Path(folder) / "fixture.tif")
-        raster = arcpy.NumPyArrayToRaster(np.ones((4, 4), dtype="float32"))
-        raster.save(fixture)
+        raster = arcpy.NumPyArrayToRaster(np.ones((10, 10), dtype="float32"),
+                                          arcpy.Point(-111.96, 33.42), 0.001, 0.001)
+        with arcpy.EnvManager(outputCoordinateSystem=arcpy.SpatialReference(4326)):
+            raster.save(fixture)
         del raster
+        arcpy.management.DefineProjection(fixture, arcpy.SpatialReference(4326))
         assert readable_raster(fixture)
         raster_bytes = Path(fixture).read_bytes()
         geometry = {"type": "Polygon", "coordinates": [[[-112, 33], [-111, 33], [-111, 34], [-112, 33]]]}
@@ -183,6 +201,14 @@ def main():
             result = arcpy.otdem.DownloadDEM("COP30", extent, str(Path(folder) / "mock_download.tif"))
             assert readable_raster(result[0])
             assert "test-key" not in result.getMessages()
+            assert Path(result[0]).read_bytes() == raster_bytes
+            for wkid in (4326, 3857, 32612, 26912):
+                out = str(Path(folder) / f"crs_{wkid}.tif")
+                projected = arcpy.otdem.DownloadDEM("COP30", extent, out, arcpy.SpatialReference(wkid))
+                assert readable_raster(projected[0])
+                assert arcpy.Describe(out).spatialReference.factoryCode == wkid
+                if wkid == 4326:
+                    assert Path(out).read_bytes() == raster_bytes
             temporary_outputs = []
             for memory_path in (r"memory\DownloadDEM\test.tif", r"in_memory\test"):
                 result = arcpy.otdem.DownloadDEM("COP30", extent, memory_path)

@@ -126,9 +126,13 @@ class DownloadDEM:
         dataset = dataset_parameter()
         extent = arcpy.Parameter(displayName="Download extent (with coordinate system)", name="extent",
                                  datatype="GPExtent", parameterType="Required", direction="Input")
+        # Pro generates a workspace path ending in DownloadDEM for required
+        # raster outputs. Require the path in updateMessages instead.
         output = arcpy.Parameter(displayName="Output GeoTIFF", name="out_raster", datatype="DERasterDataset",
-                                 parameterType="Required", direction="Output")
-        return [dataset, extent, output]
+                                 parameterType="Optional", direction="Output")
+        target = arcpy.Parameter(displayName="Output Coordinate System", name="out_coordinate_system",
+                                 datatype="GPCoordinateSystem", parameterType="Optional", direction="Input")
+        return [dataset, extent, output, target]
 
     def isLicensed(self):
         return True
@@ -136,15 +140,6 @@ class DownloadDEM:
     def updateParameters(self, parameters):
         normalize_dataset_parameter(parameters[0])
         normalize_memory_output(parameters[2])
-        if not parameters[2].altered:
-            project = arcgis.current_project()
-            folder = project.homeFolder if project else arcpy.env.scratchFolder
-            if folder and Path(folder).is_dir():
-                try:
-                    code = get_dataset(parameters[0].valueAsText).code
-                except ValueError:
-                    return
-                parameters[2].value = arcpy.CreateUniqueName(code + ".tif", folder)
 
     def updateMessages(self, parameters):
         # Display an actionable validation error before Run, without ever making
@@ -160,7 +155,9 @@ class DownloadDEM:
                 self._credential_error = credential_guidance(error)
                 dataset.setErrorMessage(self._credential_error)
         output = parameters[2].valueAsText
-        if output:
+        if not output:
+            parameters[2].setIDMessage("ERROR", 735, parameters[2].displayName)
+        else:
             error = output_path_error(output)
             if error:
                 parameters[2].setErrorMessage(error)
@@ -168,14 +165,20 @@ class DownloadDEM:
     def execute(self, parameters, messages):
         def run():
             normalize_memory_output(parameters[2])
+            if not parameters[2].valueAsText:
+                raise ValueError("Choose an output GeoTIFF before downloading.")
             error = output_path_error(parameters[2].valueAsText)
             if error:
                 raise ValueError(error)
             output = Path(parameters[2].valueAsText)
             if output.parent == Path(tempfile.gettempdir()) and output.name.startswith("otdem_temp_"):
                 arcpy.AddMessage("Memory output uses a temporary GeoTIFF on disk. Export or copy the raster to keep it permanently.")
+            target = None
+            if parameters[3].valueAsText:
+                target = arcpy.SpatialReference()
+                target.loadFromString(parameters[3].valueAsText)
             result = arcgis.download_dem(get_dataset(parameters[0].valueAsText), parameters[1].value,
-                                        parameters[2].valueAsText)
+                                        parameters[2].valueAsText, output_crs=target)
             parameters[2].value = result
         safe_execute(run)
 

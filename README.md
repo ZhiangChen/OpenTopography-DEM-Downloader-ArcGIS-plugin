@@ -13,7 +13,24 @@ The release archive is [OpenTopography-ArcGIS-0.1.0.zip](dist/OpenTopography-Arc
 in the source repository's `dist` folder. The extracted package includes this
 guide, the toolbox, Python modules, tool help, licenses, and validation scripts.
 
-## Install
+## Add the toolbox to an ArcGIS Pro project
+
+1. Extract `OpenTopography-ArcGIS-0.1.0.zip` to a permanent local folder. Keep
+   `OpenTopography.pyt`, `otdem`, XML help files, and `manage_key.pyw` together.
+2. Open or create a project in ArcGIS Pro. On the ribbon, select **View → Catalog Pane**.
+3. In the **Catalog** pane, select the **Project** tab. Right-click **Toolboxes**
+   and select **Add Toolbox**.
+4. Browse to the extracted **OpenTopography** folder, select
+   `OpenTopography.pyt`, and click **OK**. Save the project to keep the toolbox connection.
+
+## Open the toolbox in ArcGIS Pro
+
+1. Open the project where you added the toolbox. If the **Catalog** pane is
+   hidden, select **View → Catalog Pane**.
+2. On the **Project** tab, expand **Toolboxes**, then expand
+   **OpenTopography DEM Downloader** (`OpenTopography.pyt`).
+3. Double-click a tool to open it in the **Geoprocessing** pane. For a single
+   download, double-click **3. Download - Download DEM**.
 
 Tools appear in one flat list, in workflow order:
 
@@ -23,15 +40,14 @@ Tools appear in one flat list, in workflow order:
 - **4. Batch - Batch Download DEM**
 - **5. Python - Export Download Script**
 
-1. Extract `OpenTopography-ArcGIS-0.1.0.zip` to a permanent local folder. Keep
-   `OpenTopography.pyt`, `otdem`, XML help files, and `manage_key.pyw` together.
-2. In Pro's Catalog pane, right-click **Toolboxes → Add Toolbox** and select
-   `OpenTopography.pyt`.
-3. Open **1. Setup - Manage API Key** and click **Run** to open the key window.
+### First download
+
+1. Open **1. Setup - Manage API Key** and click **Run** to open the key window.
    Paste your key and select
    **Save / replace key**. Close the window when finished.
-4. Optionally run **2. Coverage - Show Dataset Coverage** to inspect a footprint.
-5. Run **3. Download - Download DEM**, choose a dataset and extent, and save to a `.tif`.
+2. Optionally run **2. Coverage - Show Dataset Coverage** to inspect a footprint.
+3. Open **3. Download - Download DEM**, choose a dataset and extent, specify an
+   output `.tif` file, and optionally select **Output Coordinate System**. Click **Run**.
 
 To update, close open tool panes, extract the new package to a permanent folder,
 and add its `OpenTopography.pyt`. Remove the old toolbox connection if necessary.
@@ -54,7 +70,20 @@ and reopen the downloader. This local check does not verify service authorizatio
 | --- | --- |
 | DEM dataset | Full dataset name matching QGIS; default **Copernicus Global DSM 30m**. Scripts also accept API codes such as `COP30`. |
 | Download extent | Current display, layer extent, drawn rectangle, or explicit coordinates, with a known CRS. |
-| Output GeoTIFF | Full `.tif`/`.tiff` path in an existing filesystem folder, outside a geodatabase. Defaults to the project home folder (or scratch folder without a project). Selecting `memory` or `in_memory` creates a temporary GeoTIFF on disk. |
+| Output GeoTIFF | Full `.tif`/`.tiff` path in an existing filesystem folder, outside a geodatabase. The field starts blank. Choose an output before running the tool. Selecting `memory` or `in_memory` creates a temporary GeoTIFF on disk. |
+| Output Coordinate System | Optional. Use the ArcGIS Pro coordinate system picker to select a horizontal CRS, or leave blank to keep the original GeoTIFF. |
+
+For a projected DEM, click the coordinate system button next to **Output Coordinate
+System**, search for a name or WKID, and select the system for your area. For
+example, WGS 84 / UTM zone 12N (EPSG 32612) covers Phoenix, Arizona.
+
+The toolbox requests the same area from OpenTopography regardless of this setting.
+If the chosen CRS differs from the downloaded raster's CRS, ArcGIS **Project Raster**
+resamples the DEM locally using bilinear interpolation and calculates the new cell
+size. ArcGIS selects an applicable horizontal datum transformation automatically.
+Elevation units and vertical datum stay unchanged. Batch downloads and exported
+scripts keep the original raster.
+
 
 Geographic transformations are selected automatically. To override this, open
 **Environments → Geographic Transformations → Select Transformation** and choose
@@ -64,11 +93,10 @@ needed. WGS84 extents need no transformation. This setting affects only the
 request extent, not the downloaded raster.
 
 Scripts can set `arcpy.env.geographicTransformations` or use `arcpy.EnvManager`.
-The former fourth `DownloadDEM` argument has been removed.
+The optional fourth argument selects the output CRS. For example,
+`arcpy.otdem.DownloadDEM("COP30", extent, output, arcpy.SpatialReference(32612))`.
 
-The extent boundary is densely sampled and transformed to WGS84. The downloaded
-raster retains the service's CRS and resolution; output-CRS and cell-size
-environments do not resample it. Split antimeridian-crossing requests manually.
+The extent boundary is densely sampled and transformed to WGS84. Split antimeridian-crossing requests manually.
 The requested area is a bounding rectangle, not a polygon clip or selection mask.
 
 Downloads use a temporary file beside the output. ArcPy opens and pixel-reads
@@ -84,7 +112,7 @@ to a permanent location if needed; saving the project does not preserve temporar
 Connection timeout is 30 seconds and read inactivity timeout is 300 seconds.
 Cancellation is checked between chunks and before committing the output; a
 blocked read may take up to the timeout to return. No automatic retry, tiling,
-mosaicking, reprojection, or resampling is performed.
+or mosaicking is performed.
 
 ## Coverage preview
 
@@ -272,7 +300,7 @@ the dedicated tools and exported scripts are tested with offline raster fixtures
 | Access denied | Check your key and authorization for the selected dataset. Saving a key does not verify access. |
 | Output already exists | Choose a new file or intentionally enable Overwrite Outputs. This also controls replacement of exported `.py` files. Generated scripts use their captured `OVERWRITE` setting for DEM files. |
 | Temporary output already exists after an update | Reopen the tool. Current code chooses a new name for completed plugin-generated temporary GeoTIFFs. |
-| DEM edges do not exactly match the drawn rectangle | The service's raster grid may not align with arbitrary rectangle coordinates. The plugin preserves the returned GeoTIFF; it does not resample it to fit the rectangle. Check actual raster bounds and pixel size before treating this as a terrain shift. |
+| DEM edges do not exactly match the drawn rectangle | The service's raster grid may not align with arbitrary rectangle coordinates. Reprojection can also change grid alignment. Check actual raster bounds and pixel size before treating this as a terrain shift. |
 | Timeout or incomplete batch | Try a smaller extent. Review the batch CSV; successful downloads remain available after later failures. There is no automatic retry. |
 | Exported script cannot find the toolbox | Update its `TOOLBOX` path and keep the extracted package's files together. |
 | Old labels or parameter fields remain visible | Close the tool pane and refresh or re-add the toolbox. Restart Pro if its cached code persists. |

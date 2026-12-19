@@ -105,8 +105,44 @@ def readable_raster(path):
         del raster
 
 
-def download_dem(dataset, extent, output, transformation=None):
+def prepare_geotiff(path, target):
+    """Project the staged download before the client commits the final file."""
+    if not readable_raster(path):
+        return False
+    source = arcpy.Describe(path)
+    sr = source.spatialReference
+    if sr.type not in ("Projected", "Geographic"):
+        raise client.DownloadError("The downloaded DEM has no known coordinate system. Leave Output Coordinate System blank.")
+    if sr == target or (sr.factoryCode and sr.factoryCode == target.factoryCode):
+        return True
+    transforms = arcpy.ListTransformations(sr, target, source.extent)
+    if not transforms and sr.GCS.datumName != target.GCS.datumName:
+        raise client.DownloadError("No geographic transformation is available for the selected output coordinate system.")
+    del source
+    arcpy.AddMessage("Projecting DEM to " + target.name + " using bilinear resampling.")
+    with tempfile.TemporaryDirectory(dir=Path(path).parent) as folder:
+        projected = str(Path(folder) / "projected.tif")
+        try:
+            with arcpy.EnvManager(extent=None, cellSize=None, snapRaster=None, outputCoordinateSystem=target,
+                                  compression="LZW", geographicTransformations=None):
+                arcpy.management.ProjectRaster(path, projected, target, "BILINEAR",
+                                               geographic_transform=transforms[0] if transforms else None)
+        except arcpy.ExecuteError:
+            raise client.DownloadError("Project Raster failed. Check the output coordinate system and transformation data.") from None
+        if not readable_raster(projected):
+            raise client.DownloadError("ArcGIS could not read the projected DEM.")
+        os.replace(projected, path)
+    return True
+
+
+def download_dem(dataset, extent, output, transformation=None, output_crs=None):
     with operation("Downloading OpenTopography DEM…"):
+        validate = readable_raster
+        if output_crs is not None:
+            if output_crs.type not in ("Projected", "Geographic"):
+                raise client.DownloadError("Choose a projected or geographic output coordinate system.")
+            def validate(path):
+                return prepare_geotiff(path, output_crs)
         bounds = project_bounds(extent, transformation)
         arcpy.AddMessage("Dataset: " + dataset.label)
         for message in client.notices(dataset, bounds):
@@ -114,7 +150,7 @@ def download_dem(dataset, extent, output, transformation=None):
         key = credentials.read_key()
         try:
             return client.download(dataset, bounds, key, output,
-                                   validate_raster=readable_raster,
+                                   validate_raster=validate,
                                    overwrite=arcpy.env.overwriteOutput,
                                    cancelled=lambda: arcpy.env.isCancelled,
                                    progress=arcpy.SetProgressorPosition)
